@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QuickSort Visualization</title>
+
+<style>
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        font-family:Arial, sans-serif;
+    }
+
+    body{
+        background:#0f172a;
+        color:white;
+        min-height:100vh;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        padding:20px;
+    }
+
+    h1{
+        margin-bottom:20px;
+        color:#38bdf8;
+    }
+
+    .controls{
+        display:flex;
+        gap:15px;
+        margin-bottom:25px;
+        flex-wrap:wrap;
+        justify-content:center;
+    }
+
+    button{
+        padding:10px 18px;
+        border:none;
+        border-radius:8px;
+        background:#38bdf8;
+        color:white;
+        cursor:pointer;
+        font-size:15px;
+        transition:0.3s;
+    }
+
+    button:hover{
+        background:#0ea5e9;
+    }
+
+    input[type="range"]{
+        width:200px;
+    }
+
+    .array-container{
+        width:90%;
+        height:450px;
+        display:flex;
+        align-items:flex-end;
+        justify-content:center;
+        border:2px solid #1e293b;
+        background:#111827;
+        padding:10px;
+        border-radius:12px;
+    }
+
+    .bar{
+        margin:0 2px;
+        background:#22c55e;
+        width:20px;
+        transition:height 0.25s ease, background 0.25s ease;
+        border-radius:4px 4px 0 0;
+    }
+
+    .pivot{
+        background:#ef4444 !important;
+    }
+
+    .active{
+        background:#facc15 !important;
+    }
+
+    .sorted{
+        background:#3b82f6 !important;
+    }
+
+    .info{
+        margin-top:20px;
+        text-align:center;
+        line-height:1.8;
+    }
+</style>
+</head>
+<body>
+
+<h1>⚡ QuickSort Visualization</h1>
+
+<div class="controls">
+    <button onclick="generateArray()">Generate Array</button>
+    <button onclick="startQuickSort()">Start QuickSort</button>
+
+    <label>
+        Speed:
+        <input type="range" id="speed" min="10" max="500" value="100">
+    </label>
+</div>
+
+<div class="array-container" id="array"></div>
+
+<div class="info">
+    <p>
+        🔴 Red = Pivot |
+        🟡 Yellow = Comparing |
+        🔵 Blue = Sorted
+    </p>
+</div>
+
+<script>
+const arrayContainer = document.getElementById("array");
+
+let values = [];
+let delay = 100;
+
+const BAR_COUNT = 40;
+
+function sleep(ms){
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+document.getElementById("speed").addEventListener("input", (e)=>{
+    delay = 510 - e.target.value;
+});
+
+function generateArray(){
+
+    values = [];
+
+    arrayContainer.innerHTML = "";
+
+    for(let i=0; i<BAR_COUNT; i++){
+
+        const value = Math.floor(Math.random()*400)+20;
+
+        values.push(value);
+
+        const bar = document.createElement("div");
+
+        bar.classList.add("bar");
+
+        bar.style.height = `${value}px`;
+
+        bar.style.width = `${Math.floor(800/BAR_COUNT)-4}px`;
+
+        arrayContainer.appendChild(bar);
+    }
+}
+
+function updateBars(){
+
+    const bars = document.querySelectorAll(".bar");
+
+    bars.forEach((bar, index)=>{
+        bar.style.height = `${values[index]}px`;
+    });
+}
+
+async function swap(i, j){
+
+    const bars = document.querySelectorAll(".bar");
+
+    bars[i].classList.add("active");
+    bars[j].classList.add("active");
+
+    await sleep(delay);
+
+    [values[i], values[j]] = [values[j], values[i]];
+
+    updateBars();
+
+    await sleep(delay);
+
+    bars[i].classList.remove("active");
+    bars[j].classList.remove("active");
+}
+
+async function partition(low, high){
+
+    const bars = document.querySelectorAll(".bar");
+
+    let pivot = values[high];
+
+    bars[high].classList.add("pivot");
+
+    let i = low - 1;
+
+    for(let j = low; j < high; j++){
+
+        bars[j].classList.add("active");
+
+        await sleep(delay);
+
+        if(values[j] < pivot){
+
+            i++;
+
+            await swap(i, j);
+        }
+
+        bars[j].classList.remove("active");
+    }
+
+    await swap(i + 1, high);
+
+    bars[high].classList.remove("pivot");
+
+    bars[i + 1].classList.add("sorted");
+
+    return i + 1;
+}
+
+async function quickSort(low, high){
+
+    if(low < high){
+
+        let pi = await partition(low, high);
+
+        await quickSort(low, pi - 1);
+
+        await quickSort(pi + 1, high);
+
+    } else if(low >= 0 && high >= 0 && low < values.length && high < values.length){
+
+        const bars = document.querySelectorAll(".bar");
+
+        bars[low].classList.add("sorted");
+        bars[high].classList.add("sorted");
+    }
+}
+
+async function startQuickSort(){
+
+    const buttons = document.querySelectorAll("button");
+
+    buttons.forEach(btn => btn.disabled = true);
+
+    await quickSort(0, values.length - 1);
+
+    const bars = document.querySelectorAll(".bar");
+
+    bars.forEach(bar => {
+        bar.classList.add("sorted");
+    });
+
+    buttons.forEach(btn => btn.disabled = false);
+}
+
+generateArray();
+</script>
+
+</body>
+</html>
